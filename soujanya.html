@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrandCraft — Generative AI Branding Automation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #0b1120;
+      --navy2:   #0f1a2e;
+      --panel:   #131f35;
+      --card:    #1a2a44;
+      --border:  #1e3055;
+      --blue:    #1a4fd6;
+      --blue2:   #2563eb;
+      --cyan:    #38bdf8;
+      --icon-bg: #163358;
+      --text:    #e2eaf7;
+      --muted:   #7a90b8;
+      --white:   #ffffff;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--navy);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: .5;
+    }
+
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(38,99,235,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(38,99,235,.06) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 0;
+    }
+
+    .glow-blob { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+    .blob-1 { width: 500px; height: 500px; background: rgba(26,79,214,.18); top: -100px; left: -100px; }
+    .blob-2 { width: 400px; height: 400px; background: rgba(56,189,248,.1); bottom: -80px; right: -80px; }
+
+    .page-wrapper {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 60px 20px; gap: 48px;
+    }
+
+    .site-header { display: flex; align-items: center; gap: 10px; animation: fadeDown .7s ease both; }
+    .logo-mark {
+      width: 36px; height: 36px; background: var(--blue2); border-radius: 8px;
+      display: grid; place-items: center; font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 15px; color: #fff; letter-spacing: -1px;
+    }
+    .logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--white); letter-spacing: -.3px; }
+    .logo-text span { color: var(--cyan); }
+
+    .main-card {
+      width: 100%; max-width: 700px;
+      background: linear-gradient(160deg, var(--card) 0%, var(--panel) 100%);
+      border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(56,189,248,.07), 0 30px 80px rgba(0,0,0,.5), 0 0 60px rgba(26,79,214,.12);
+      animation: fadeUp .8s ease .1s both;
+    }
+
+    .card-visual {
+      background: linear-gradient(180deg, #0c1829 0%, #0f1e36 100%);
+      padding: 40px 32px 28px; position: relative;
+      border-bottom: 1px solid var(--border); overflow: hidden;
+    }
+    .card-visual::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56,189,248,.4), transparent);
+    }
+
+    .circuit-deco { position: absolute; opacity: .15; }
+    .circuit-deco.top-right { top: 12px; right: 16px; }
+    .circuit-deco.bot-left  { bottom: 16px; left: 16px; }
+
+    .category-labels { display: flex; justify-content: space-around; margin-bottom: 16px; }
+    .cat-label {
+      font-size: .68rem; font-weight: 500; color: var(--muted);
+      text-align: center; letter-spacing: .05em; text-transform: uppercase; line-height: 1.3;
+    }
+
+    .icon-row { display: flex; align-items: center; justify-content: center; gap: 0; position: relative; }
+    .icon-row::before {
+      content: ''; position: absolute; top: 50%; left: 10%; right: 10%; height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(56,189,248,.3) 20%, rgba(56,189,248,.3) 80%, transparent 100%);
+      transform: translateY(-50%); z-index: 0;
+    }
+
+    .icon-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+    .icon-item:hover .icon-box { transform: translateY(-4px); border-color: var(--cyan); box-shadow: 0 0 20px rgba(56,189,248,.25); }
+    .icon-item:hover .icon-box svg { color: var(--cyan); }
+
+    .icon-box {
+      width: 64px; height: 64px;
+      background: linear-gradient(145deg, #163a6a, #0e2245);
+      border: 1.5px solid rgba(56,189,248,.25); border-radius: 14px;
+      display: grid; place-items: center; transition: all .3s ease; box-shadow: 0 4px 20px rgba(0,0,0,.3);
+    }
+    .icon-box svg { width: 28px; height: 28px; color: #5b9bd5; transition: color .3s; }
+
+    .icon-item.featured .icon-box { border-color: var(--cyan); background: linear-gradient(145deg, #1a4a80, #0f2f5a); box-shadow: 0 0 24px rgba(56,189,248,.2); }
+    .icon-item.featured .icon-box svg { color: var(--cyan); }
+
+    .icon-label { font-size: .67rem; color: var(--muted); text-align: center; line-height: 1.3; letter-spacing: .02em; font-weight: 500; }
+
+    .card-body { padding: 36px 36px 40px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(26,79,214,.18); border: 1px solid rgba(37,99,235,.35);
+      border-radius: 100px; padding: 4px 12px 4px 8px;
+      font-size: .72rem; color: var(--cyan); font-weight: 500;
+      letter-spacing: .04em; text-transform: uppercase; margin-bottom: 18px;
+    }
+    .badge-dot { width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; animation: pulse 2s infinite; }
+
+    .card-title { font-family: 'Syne', sans-serif; font-size: clamp(1.6rem, 5vw, 2.1rem); font-weight: 800; color: var(--white); line-height: 1.2; letter-spacing: -.03em; margin-bottom: 14px; }
+    .card-title .accent { color: var(--cyan); }
+
+    .card-desc { font-size: .95rem; color: var(--muted); line-height: 1.7; max-width: 520px; margin-bottom: 32px; font-weight: 300; }
+
+    .capability-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .pill {
+      padding: 5px 14px; border-radius: 100px; border: 1px solid var(--border);
+      font-size: .75rem; color: var(--muted); background: rgba(19,31,53,.8);
+      font-weight: 400; letter-spacing: .02em; transition: all .25s; cursor: default;
+    }
+    .pill:hover { border-color: rgba(56,189,248,.4); color: var(--cyan); background: rgba(56,189,248,.06); }
+
+    .cta-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--blue2); color: #fff; padding: 13px 28px; border-radius: 10px;
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: .92rem;
+      letter-spacing: .01em; border: none; cursor: pointer; transition: all .25s ease;
+      text-decoration: none; box-shadow: 0 4px 20px rgba(37,99,235,.4);
+    }
+    .btn-primary:hover { background: #1d4ed8; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(37,99,235,.5); }
+    .btn-primary svg { width: 16px; height: 16px; transition: transform .25s; }
+    .btn-primary:hover svg { transform: translateX(3px); }
+
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: transparent; color: var(--muted); padding: 13px 20px; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: .88rem;
+      border: 1px solid var(--border); cursor: pointer; transition: all .25s ease; text-decoration: none;
+    }
+    .btn-ghost:hover { border-color: rgba(56,189,248,.3); color: var(--text); }
+
+    .stats-strip {
+      width: 100%; max-width: 700px; display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1px; background: var(--border); border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); animation: fadeUp .8s ease .25s both;
+    }
+    .stat-cell { background: var(--panel); padding: 20px 24px; text-align: center; }
+    .stat-num { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--white); letter-spacing: -.03em; }
+    .stat-num span { color: var(--cyan); }
+    .stat-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; font-weight: 500; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+    @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
+
+    .card-visual .scan {
+      position: absolute; top: 0; left: 0; right: 0; height: 40%;
+      background: linear-gradient(180deg, transparent, rgba(56,189,248,.03), transparent);
+      animation: scanline 4s ease-in-out infinite; pointer-events: none;
+    }
+
+    @media (max-width: 520px) {
+      .card-body { padding: 24px 22px 28px; }
+      .card-visual { padding: 28px 18px 20px; }
+      .icon-box { width: 50px; height: 50px; border-radius: 11px; }
+      .icon-box svg { width: 22px; height: 22px; }
+      .stat-cell { padding: 14px 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow-blob blob-1"></div>
+  <div class="glow-blob blob-2"></div>
+
+  <div class="page-wrapper">
+
+    <header class="site-header">
+      <div class="logo-mark">BC</div>
+      <div class="logo-text">Brand<span>Craft</span></div>
+    </header>
+
+    <div class="main-card">
+
+      <div class="card-visual">
+        <div class="scan"></div>
+
+        <svg class="circuit-deco top-right" width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <rect x="40" y="8" width="16" height="16" rx="3" stroke="#38bdf8" stroke-width="1.2"/>
+          <path d="M40 16H24M24 16V40M24 40H8" stroke="#38bdf8" stroke-width="1.2"/>
+          <circle cx="8" cy="40" r="3" fill="#38bdf8"/>
+        </svg>
+        <svg class="circuit-deco bot-left" width="56" height="56" viewBox="0 0 56 56" fill="none">
+          <circle cx="8" cy="8" r="5" stroke="#38bdf8" stroke-width="1.2"/>
+          <path d="M8 13V32H28M28 32V48H48" stroke="#38bdf8" stroke-width="1.2"/>
+          <rect x="44" y="44" width="10" height="10" rx="2" fill="#38bdf8" opacity=".5"/>
+        </svg>
+
+        <div class="category-labels">
+          <span class="cat-label">Design<br>&amp; Optimization</span>
+          <span class="cat-label" style="visibility:hidden">–</span>
+          <span class="cat-label">Data Analysis<br>&amp; Visualization</span>
+          <span class="cat-label" style="visibility:hidden">–</span>
+          <span class="cat-label" style="visibility:hidden">–</span>
+        </div>
+
+        <div class="icon-row">
+
+          <div class="icon-item">
+            <div class="icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <path d="M7 16V12M11 16V8M15 16V11M19 16V14"/>
+              </svg>
+            </div>
+            <span class="icon-label">Generating<br>Insights</span>
+          </div>
+
+          <div class="icon-item">
+            <div class="icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <path d="M8 21h8M12 17v4"/>
+                <path d="M9 10l2 2 4-4"/>
+              </svg>
+            </div>
+            <span class="icon-label">Design<br>Optimization</span>
+          </div>
+
+          <div class="icon-item featured">
+            <div class="icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                <circle cx="18" cy="6" r="2" fill="currentColor" opacity=".5"/>
+              </svg>
+            </div>
+            <span class="icon-label">Personalized<br>Recommendations</span>
+          </div>
+
+          <div class="icon-item">
+            <div class="icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <path d="M7 12l3-3 2 2 3-3M2 17h20"/>
+                <path d="M8 21h8M12 17v4"/>
+              </svg>
+            </div>
+            <span class="icon-label">Data<br>Visualization</span>
+          </div>
+
+          <div class="icon-item">
+            <div class="icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <path d="M6 8h4M6 12h8M6 16h5"/>
+                <circle cx="18" cy="12" r="2.5" fill="currentColor" opacity=".4"/>
+              </svg>
+            </div>
+            <span class="icon-label">NLP<br>Tasks</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="badge">
+          <span class="badge-dot"></span>
+          Generative AI · Powered
+        </div>
+
+        <h1 class="card-title">
+          BrandCraft : <span class="accent">Generative AI</span>–<br>
+          Powered Branding<br>Automation System
+        </h1>
+
+        <p class="card-desc">
+          Harness the power of large language models and computer vision to automate your brand identity—from logo generation to tone-consistent copy, all in one intelligent platform.
+        </p>
+
+        <div class="capability-pills">
+          <span class="pill">Brand Identity Generation</span>
+          <span class="pill">AI Copywriting</span>
+          <span class="pill">Market Insights</span>
+          <span class="pill">Visual Consistency</span>
+          <span class="pill">Audience Targeting</span>
+          <span class="pill">NLP Automation</span>
+        </div>
+
+        <div class="cta-row">
+          <a href="#" class="btn-primary">
+            Know More
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </a>
+          <a href="#" class="btn-ghost">View Demo</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-cell">
+        <div class="stat-num">5<span>x</span></div>
+        <div class="stat-label">Faster Branding</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num">98<span>%</span></div>
+        <div class="stat-label">Brand Consistency</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num">10<span>k+</span></div>
+        <div class="stat-label">Assets Generated</div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
